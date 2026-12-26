@@ -1,5 +1,5 @@
 """Conservative normalization and descriptive summaries; never a safety rating."""
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from math import exp, log, isfinite, radians, sin, cos, asin, sqrt
 import re
 from difflib import SequenceMatcher
@@ -50,17 +50,26 @@ def norm(s):
 def indicator(value):
     s=norm(value)
     return {'enterococcus':'enterococcus','enterococci':'enterococcus','enterococcus bacteria':'enterococcus',
-            'e coli':'e_coli','escherichia coli':'e_coli','fecal coliform':'fecal_coliform','total coliform':'total_coliform'}.get(s)
+            'e coli':'e_coli','escherichia coli':'e_coli','fecal coliform':'fecal_coliform','fecal coliforms':'fecal_coliform','total coliform':'total_coliform','total coliforms':'total_coliform'}.get(s)
 
 def unit(value):
     s=re.sub(r'\s+', '',clean(value).lower())
     return {'cfu/100ml':'CFU/100 mL','mpn/100ml':'MPN/100 mL','cfu/100milliliters':'CFU/100 mL','mpn/100milliliters':'MPN/100 mL'}.get(s)
 
+def sample_day(value):
+    s=clean(value)
+    try: return date.fromisoformat(s[:10])
+    except ValueError: pass
+    for fmt in ('%m/%d/%Y','%m/%d/%Y %H:%M:%S','%m/%d/%Y %I:%M:%S %p','%Y-%m-%d %H:%M:%S'):
+        try: return datetime.strptime(s,fmt).date()
+        except ValueError: pass
+    raise ValueError('Unrecognized sample date format')
+
 def parse_sample(row, today):
     rid=identifier(row.get('RESULTS id')); sid=identifier(row.get('Station_id'))
     ind=indicator(row.get('Parameter')); u=unit(row.get('Unit')); v=number(row.get('Result'))
     method=clean(row.get('AnalysisMethod')); q=clean(row.get('Qualifier'))
-    try: day=date.fromisoformat(clean(row.get('SampleDate'))[:10])
+    try: day=sample_day(row.get('SampleDate'))
     except ValueError: return None,'invalid_date'
     if not rid or not sid or day>today: return None,'invalid_identity_or_date'
     if not ind: return None,'unsupported_indicator'
@@ -108,17 +117,26 @@ def search(stations, query, limit=10):
     for s in stations:
         names=[norm(s.get('name')),norm(s.get('beach_name'))]; loc=norm(' '.join([s.get('city',''),s.get('county','')]))
         combined=' '.join(names+[loc]); tokens=set(combined.split()); specific=qt-generic
+        name_tokens=set(' '.join(names).split())
+        has_beach_word=bool(qt & {'beach','state','park'})
+        # City/county context must not turn another named beach into an exact match.
         if q==s['id'] or q in names: score=100
-        elif qt<=tokens and (specific or q in names): score=90
-        elif q in loc and specific: score=80
+        elif any(q in n for n in names) and specific: score=97
+        elif qt<=tokens and (specific or q in names):
+            if has_beach_word and not (qt & name_tokens & {'beach','main','ocean'}): continue
+            if has_beach_word and specific and not (specific & name_tokens):
+                # Allow generic Ocean Beach + city disambiguation only if its exact
+                # beach phrase appears in the official names.
+                if not ('ocean beach' in q and any('ocean beach' in n for n in names)): continue
+            score=90 if specific & name_tokens else 85
+        elif not has_beach_word and q in loc and specific: score=75
         else:
-            # Fuzzy matching must share a distinctive token or have a close typo of one.
-            candidates=tokens-generic
+            candidates=name_tokens-generic
             if not specific or not candidates: continue
             if not all(any(SequenceMatcher(None,t,c).ratio()>=.84 for c in candidates) for t in specific): continue
             score=round(max(SequenceMatcher(None,q,n).ratio() for n in names)*65)
             if score<35: continue
-        results.append({'station':s,'score':score,'match_type':'exact' if score==100 else 'tokens' if score>=80 else 'suggestion'})
+        results.append({'station':s,'score':score,'match_type':'exact' if score==100 else 'tokens' if score>=85 else 'location' if score>=75 else 'suggestion'})
     return sorted(results,key=lambda r:(-r['score'],r['station']['name'],r['station']['id']))[:limit]
 
 def nearby(stations,lat,lon,radius_km=25):

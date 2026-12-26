@@ -25,6 +25,12 @@ class Tests(unittest.TestCase):
         self.assertEqual(len(search(rows,'Ocean Beach')),2)
     def test_missing_goleta_no_wrong_beach(self):
         self.assertEqual(search([station(make_station(1,'Crown Beach'))],'Goleta Beach'),[])
+    def test_city_is_not_beach_match(self):
+        rows=[station(make_station(1,'Refugio State Beach','Goleta','Santa Barbara')),station(make_station(2,'Goleta Beach','Goleta','Santa Barbara'))]
+        self.assertEqual([r['station']['id'] for r in search(rows,'Goleta Beach')],['2'])
+    def test_plural_indicators(self):
+        self.assertEqual(indicator('Fecal Coliforms'),'fecal_coliform')
+        self.assertEqual(indicator('Total Coliforms'),'total_coliform')
     def test_nearby(self):
         self.assertEqual(len(nearby([station(make_station(1,'Near')),station(make_station(2,'Far',lat=37.7,lon=-122.5))],34.4,-119.8)),1)
     def test_units_qualifiers(self):
@@ -32,6 +38,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(parse_sample(raw(qual='?'),TODAY)[1],'unverified_qualifier')
         self.assertEqual(sample(qual='<')['qualifier'],'<')
         self.assertEqual(sample(u='MPN/100mL')['unit'],'MPN/100 mL')
+    def test_csv_date_format(self):
+        row=raw(); row["SampleDate"]="12/26/2026 12:30:00 PM"
+        self.assertEqual(parse_sample(row,TODAY)[0]["sample_date"],TODAY.isoformat())
     def test_invalid_result_date(self):
         self.assertEqual(parse_sample(raw(value=float('nan')),TODAY)[1],'invalid_result')
         self.assertEqual(parse_sample(raw(day=TODAY+timedelta(days=1)),TODAY)[1],'invalid_identity_or_date')

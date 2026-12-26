@@ -44,13 +44,19 @@ def build_directory(rows):
     return stations
 
 def build_snapshot(stations, rows, as_of, retrieved_at, days=1826):
-    seen={}; rejected=Counter(); observed=Counter(); parsed=0; total=0
+    seen={}; rejected=Counter(); observed=Counter(); parsed=0; total=0; in_range=0; dates=[]; invalid_dates=[]; latest_raw=None
     cutoff=as_of-timedelta(days=days)
     for row in rows:
         total+=1
-        try: raw_date=date.fromisoformat(clean(row.get('SampleDate'))[:10])
-        except ValueError: rejected['invalid_date']+=1; continue
+        try: raw_date=sample_day(row.get('SampleDate'))
+        except ValueError:
+            rejected['invalid_date']+=1
+            if len(invalid_dates)<5: invalid_dates.append(clean(row.get('SampleDate'))[:40])
+            continue
+        latest_raw=max(latest_raw,raw_date) if latest_raw else raw_date
+        if len(dates)<5: dates.append(clean(row.get('SampleDate'))[:40])
         if raw_date<cutoff: continue
+        in_range+=1
         observed[(clean(row.get('Parameter')),clean(row.get('Unit')),clean(row.get('Qualifier')),clean(row.get('SampleType')))]+=1
         s,why=parse_sample(row,as_of)
         if why: rejected[why]+=1; continue
@@ -59,6 +65,8 @@ def build_snapshot(stations, rows, as_of, retrieved_at, days=1826):
             if s!=seen[s['id']]: raise ValueError('Conflicting result ID: '+s['id'])
             rejected['duplicate_result_id']+=1; continue
         seen[s['id']]=s; parsed+=1
+    print('Raw diagnostic:',{'rows_seen':total,'in_range':in_range,'latest_raw':str(latest_raw),'date_examples':dates,'invalid_date_examples':invalid_dates,'rejection_counts':dict(rejected)})
+    print('Observed categories:',observed.most_common(30))
     if not parsed: raise ValueError('Zero validated results; refusing publication')
     grouped=defaultdict(list)
     for s in seen.values(): grouped[s['station_id']].append(s)
@@ -91,7 +99,7 @@ def probe():
     stations=load_directory()
     print('Directory records:',len(stations))
     for q in TARGETS:
-        print(q,[(r['station']['id'],r['station']['name'],r['station']['city'],r['station']['county'],r['match_type']) for r in search(list(stations.values()),q,5)])
+        print(q,[(r['station']['id'],r['station']['name'],r['station']['beach_name'],r['station']['city'],r['station']['county'],r['match_type']) for r in search(list(stations.values()),q,5)])
     url=BASE+'/api/3/action/datastore_search?'+urlencode({'resource_id':RESULT_RESOURCE,'limit':50})
     with open_url(url) as response: payload=json.load(response)
     if payload.get('success') is not True: raise ValueError('CKAN returned unsuccessful response')
