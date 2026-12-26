@@ -1,0 +1,54 @@
+name: KBYG Phase 2 data validation
+on:
+  push:
+    branches: ['development/kbyg-data-validation']
+    paths: ['kbyg/**', 'tests/**', '.github/workflows/kbyg-data-validation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kbyg-phase2-data-validation
+  cancel-in-progress: true
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -v
+  source-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m kbyg.refresh --probe
+  full-refresh-validation:
+    runs-on: ubuntu-latest
+    needs: fixtures
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m kbyg.refresh --output generated/monitoring.json
+      - name: Print only aggregate validation statistics
+        run: |
+          python - <<'PY'
+          import json
+          from kbyg.monitoring import search
+          from kbyg.refresh import TARGETS
+          with open('generated/monitoring.json') as f:
+              data=json.load(f)
+          print({k:data[k] for k in ('station_count','sample_count','raw_rows_seen','retrieved_at','rejections')})
+          stations=[v['station'] for v in data['stations'].values()]
+          print('Most recent accepted sample:',max(s['sample_date'] for v in data['stations'].values() for s in v['samples']))
+          for q in TARGETS:
+              print(q,[(r['station']['id'],r['station']['name'],r['station']['county'],len(data['stations'][r['station']['id']]['samples'])) for r in search(stations,q,5)])
+          PY
+      # Intentionally no data upload, no credentials, no notifications, no deployment.

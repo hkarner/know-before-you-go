@@ -1,2 +1,6 @@
 .streamlit/secrets.toml
 data/
+# Generated development data and Python caches
+generated/
+__pycache__/
+*.pyc
