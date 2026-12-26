@@ -122,15 +122,16 @@ def search(stations, query, limit=10):
         # City/county context must not turn another named beach into an exact match.
         if q==s['id'] or q in names: score=100
         elif any(q in n for n in names) and specific: score=97
-        elif qt<=tokens and (specific or q in names):
+        elif (qt<=tokens or (has_beach_word and qt-{'beach'}<=tokens and bool(name_tokens & {'main','ocean'}))) and (specific or q in names):
             if has_beach_word and not (qt & name_tokens & {'beach','main','ocean'}): continue
             if has_beach_word and specific and not (specific & name_tokens):
                 # Allow generic Ocean Beach + city disambiguation only if its exact
                 # beach phrase appears in the official names.
-                if not ('ocean beach' in q and any('ocean beach' in n for n in names)): continue
-            score=90 if specific & name_tokens else 85
+                if not (('ocean beach' in q and any('ocean beach' in n for n in names)) or ('main beach' in q and 'main' in name_tokens)): continue
+            score=90 if specific & name_tokens or (has_beach_word and name_tokens & {'main','ocean'}) else 75
         elif not has_beach_word and q in loc and specific: score=75
         else:
+            if qt & {'main','ocean'} and not (qt & name_tokens & {'main','ocean'}): continue
             candidates=name_tokens-generic
             if not specific or not candidates: continue
             if not all(any(SequenceMatcher(None,t,c).ratio()>=.84 for c in candidates) for t in specific): continue

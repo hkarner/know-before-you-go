@@ -64,3 +64,26 @@ and authoritative agency links remain pending actual schema/value verification.
 
 The fixture tests use synthetic station names/measurements; they are not
 evidence that any specific station is actually monitored or that water is safe.
+
+## Actual validation checkpoint (2026-12-26)
+
+Second CI run (52016258218) succeeded, including the live directory/CKAN
+probe and the full streamed CSV. 2,317,268 raw rows, 327,138 within five-year
+window, 301,442 accepted measurement records, 1,041 directory stations.
+Excluded 15,177 unsupported units (primarily molecular copies/100 mL), 10,465
+unverified qualifiers (including E, ND, etc.), 54 invalid results and 4
+unparseable dates. CSV dates are US month/day/year. Latest accepted and
+latest raw sample both 2026-03-05 — clearly stale as of December 2026, despite
+October catalog update. The old CEDEN snapshot has May 2026 samples; do not
+replace it with a claim of improved freshness. Next assess current CEDEN
+annual chemistry resources, crosswalk station IDs using documented identities,
+and verify more recent official county feeds. Do not pool source records
+without identity/units/method validation.
+
+Live source accepted 649 Goleta, 628 Leadbetter, 638 Refugio, 603 Carpinteria
+State records (all indicators and units, not sample-day counts); Carpinteria
+City had no accepted records. Ocean Beach SF several distinct stations.
+Santa Cruz Main Beach needs shorthand station name confirmation; third
+commit adds a specific tested search correction. These are historical data,
+not current advisory or safety evidence. Live advisory ingestion, production
+publication, and preview remain intentionally pending.

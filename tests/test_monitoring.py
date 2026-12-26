@@ -28,6 +28,9 @@ class Tests(unittest.TestCase):
     def test_city_is_not_beach_match(self):
         rows=[station(make_station(1,'Refugio State Beach','Goleta','Santa Barbara')),station(make_station(2,'Goleta Beach','Goleta','Santa Barbara'))]
         self.assertEqual([r['station']['id'] for r in search(rows,'Goleta Beach')],['2'])
+    def test_main_station_shorthand(self):
+        rows=[station(make_station(1,"Main","Santa Cruz","Santa Cruz")),station(make_station(2,"All Santa Cruz County Beaches","Santa Cruz","Santa Cruz"))]
+        self.assertEqual([r["station"]["id"] for r in search(rows,"Santa Cruz Main Beach")],["1"])
     def test_plural_indicators(self):
         self.assertEqual(indicator('Fecal Coliforms'),'fecal_coliform')
         self.assertEqual(indicator('Total Coliforms'),'total_coliform')
