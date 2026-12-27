@@ -90,9 +90,9 @@ def link_check(item):
     area,(_,url)=item
     try:
         with urlopen(Request(url,headers={'User-Agent':UA}),timeout=12) as r:
-            r.read(4096);return area,{'checked_at':stamp(),'http_status':r.status,'ok':200<=r.status<300}
+            r.read(4096);return area,{'checked_at':stamp(),'url':url,'http_status':r.status,'ok':200<=r.status<300}
     except (OSError,ValueError) as exc:
-        return area,{'checked_at':stamp(),'http_status':getattr(exc,'code',None),'ok':False}
+        return area,{'checked_at':stamp(),'url':url,'http_status':getattr(exc,'code',None),'ok':False}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument('--candidate',default='generated/static-candidate');p.add_argument('--previous',default='preview/dataset/advisory-status.json');a=p.parse_args()
@@ -102,7 +102,7 @@ def main():
     data=scan(stations,today,previous)
     links=json.loads(Path('preview/agency-links.json').read_text());assert set(links)==set(COUNTIES)
     prev_links=previous.get('links',{})
-    fresh=all((today-date.fromisoformat(v['checked_at'][:10])).days<7 for v in prev_links.values() if v.get('checked_at')) and set(prev_links)==set(links)
+    fresh=all((today-date.fromisoformat(v['checked_at'][:10])).days<7 for v in prev_links.values() if v.get('checked_at')) and set(prev_links)==set(links) and all(prev_links[k].get('url')==v[1] for k,v in links.items())
     if fresh:data['links']=prev_links
     else:
         with ThreadPoolExecutor(max_workers=4) as pool:data['links']=dict(pool.map(link_check,links.items()))
