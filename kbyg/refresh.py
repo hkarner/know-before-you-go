@@ -112,11 +112,13 @@ def probe():
 def main():
     p=argparse.ArgumentParser(); p.add_argument('--probe',action='store_true'); p.add_argument('--output',default='generated/monitoring.json'); a=p.parse_args()
     if a.probe: probe(); return
-    as_of=date.today(); stations=load_directory()
+    from zoneinfo import ZoneInfo
+    as_of=datetime.now(ZoneInfo("America/Los_Angeles")).date(); stations=load_directory()
     # Prevent publication if the source returns a truncated directory.
     if len(stations)<500: raise ValueError('Unexpectedly small statewide station directory')
     with open_url(RESULT_URL) as response:
         snapshot=build_snapshot(stations,read_csv(response,RESULT_FIELDS),as_of,datetime.now(timezone.utc).isoformat())
+    snapshot['retrieved_at']=datetime.now(timezone.utc).isoformat()
     if snapshot['raw_rows_seen']<1000000 or snapshot['sample_count']<1000:
         raise ValueError('Unexpectedly small source or accepted dataset; refusing publication')
     publish(snapshot,a.output)

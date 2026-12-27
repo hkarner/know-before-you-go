@@ -1,0 +1,8 @@
+# Know Before You Go · review-only static PWA
+This independent preview serves validated public data only; no tracking, database, email, secrets, or account. No production domain or Streamlit changes. Browser-local favorites and in-app update checks compare sampling dates, not safety status. RSS feeds contain historical records with stable IDs, never inferred current conditions. No background Web Push or native widgets in this release. Current status always links to the official authority.
+
+Source retrieval timestamps are separate from sampling dates. All retrieval display times use America/Los_Angeles. The preview's static public files are built by the branch-only validation workflow; scheduled jobs run only from the default branch on GitHub and are deliberately not enabled until production approval. A failed refresh never overwrites the previous published candidate.
+
+Photo: Dylan Sauerwein — Malibu, CA, https://unsplash.com/photos/blue-ocean-waves-during-daytime-DpVcFpQr1dA (Unsplash License https://unsplash.com/license, approved non-commercial website use). Original creator mark preserved. Hero is illustrative, not a live measurement or current beach image.
+
+Run: from repository root, python -m unittest discover -s tests -v; node --test preview/core.test.js; python -m kbyg.refresh; python -m kbyg.compact; python scripts/prepare_preview.py; download the licensed photo to preview/assets/malibu-wave.jpg, then serve preview with a static HTTP server. Build root is preview. Vercel Hobby, no install/build commands or backend functions. Client code has no dependencies. Official map/directions links open external sites only on user action.
