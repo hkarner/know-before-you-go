@@ -41,3 +41,5 @@ test('advisories distinguish related vs exact and never infer clearance from bla
  assert.equal(advisoryReports(station,{events:[{...event,station_id:'636'}]},TODAY).exact.length,1);
  assert.equal(advisoryReports(station,{areas:{'San Mateo':{ok:false,checked_at:'2026-12-26T23:00:00Z'}},events:[event]},TODAY).stale,true);
 });
+
+test('own station warning displays before the related warning',()=>{const station={id:'1',county:'San Mateo',beach_name:'Beach'},related={county:'San Mateo',beach:'Beach',station_id:'2',type:'Closure',start_date:'2026-12-23'},exact={...related,station_id:'1',type:'Posting',start_date:'2026-12-20'};assert.equal(advisoryReports(station,{events:[related,exact]},TODAY).reports[0].station_id,'1')});

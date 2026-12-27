@@ -104,5 +104,5 @@ export function advisoryReports(station,data,today=new Date()){
  const hours=checked?(today-Date.parse(checked))/3600000:Infinity;
  const reports=(data?.events??[]).filter(e=>!e.end_date&&e.county===station.county&&((e.station_id&&String(e.station_id)===String(station.id))||e.beach&&norm(e.beach)===norm(station.beach_name)||e.scope==='county')).sort((a,b)=>({'Closure':0,'Posting':1,'Rain':2}[a.type]??3)-({'Closure':0,'Posting':1,'Rain':2}[b.type]??3)||b.start_date.localeCompare(a.start_date));
  const exact=reports.filter(e=>String(e.station_id)===String(station.id)||e.scope==='county');
- return {reports,exact,checked,stale:!area?.ok||!Number.isFinite(hours)||hours<0||hours>48};
+ return {reports:[...exact,...reports.filter(e=>!exact.includes(e))],exact,checked,stale:!area?.ok||!Number.isFinite(hours)||hours<0||hours>48};
 }
