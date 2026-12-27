@@ -8,7 +8,7 @@ TODAY=date(2026,12,26)
 def make_station(i,name,city='',county='',lat=34.4,lon=-119.8):
     return {'Station_id':i,'Station_Name':name,'Beach_Name':name,'NearestCityName':city,'CountyName':county,'Station_UpperLat':lat,'Station_UpperLon':lon}
 def raw(i=1,sid=1,day=TODAY,value=10,qual='=',u='CFU/100mL',parameter='Enterococcus',method='fixture culture'):
-    return {'RESULTS id':i,'Station_id':sid,'SampleDate':day.isoformat(),'Result':value,'Qualifier':qual,'Unit':u,'Parameter':parameter,'AnalysisMethod':method,'SampleType':'fixture'}
+    return {'RESULTS id':i,'Station_id':sid,'SampleDate':day.isoformat(),'Result':value,'Qualifier':qual,'Unit':u,'Parameter':parameter,'AnalysisMethod':method,'SampleType':'Results'}
 def sample(**kwargs): return parse_sample(raw(**kwargs),TODAY)[0]
 class Tests(unittest.TestCase):
     def test_coordinate_sentinel(self):

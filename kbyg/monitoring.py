@@ -38,7 +38,7 @@ def station(row):
     point = tuple((a+b)/2 for a,b in zip(upper, lower)) if upper and lower else upper or lower
     return {'id':sid,'name':name,'beach_name':clean(row.get('Beach_Name')),
             'beach_id':identifier(row.get('BeachName_id')),'county':clean(row.get('CountyName') or row.get('Beach_County')),
-            'city':clean(row.get('NearestCityName')),'agency':clean(row.get('Agency_Name')),
+            'city':clean(row.get('NearestCityName')),'agency':clean(row.get('Agency_Name')),'agency_station_code':clean(row.get('AgencyStationIdentifier')),
             'status':clean(row.get('Status')),'water_body_type':clean(row.get('WaterBodyType')),
             'latitude':point[0] if point else None,'longitude':point[1] if point else None,
             'coordinate_type':'extent midpoint' if upper and lower else 'reported endpoint' if point else 'unavailable',
@@ -78,6 +78,7 @@ def parse_sample(row, today):
     # Only explicit equality and documented inequality symbols are accepted.
     if q not in ('=','<','>','<=','>='): return None,'unverified_qualifier'
     if not method: return None,'missing_method'
+    if clean(row.get('SampleType')).casefold()!='results': return None,'unsupported_sample_type'
     return {'id':rid,'station_id':sid,'sample_date':day.isoformat(),'indicator':ind,'unit':u,
             'value':v,'qualifier':q,'method':method,'sample_type':clean(row.get('SampleType')),
             'source_resource':RESULT_RESOURCE},None
@@ -100,7 +101,7 @@ def summarize(samples, as_of, freshness_days=14):
         last=date.fromisoformat(rows[-1]['sample_date']); age=(as_of-last).days
         window=date_range(rows,as_of-timedelta(days=41),as_of)
         days={s['sample_date'] for s in window}
-        eligible=len(days)>=5 and len(days)==len(window) and all(s['qualifier']=='=' and s['value']>0 for s in window)
+        eligible=all(s.get('source_resource')==RESULT_RESOURCE and s.get('sample_type','').casefold()=='results' for s in window) and len(days)>=5 and len(days)==len(window) and all(s['qualifier']=='=' and s['value']>0 for s in window)
         gm=round(exp(sum(log(s['value']) for s in window)/len(window)),3) if eligible and age<=freshness_days else None
         out.append({'indicator':ind,'unit':u,'method':method,'latest_sample_date':last.isoformat(),
                     'sample_age_days':age,'freshness':'stale' if age>freshness_days else 'recent historical',

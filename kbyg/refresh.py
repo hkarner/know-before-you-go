@@ -16,7 +16,7 @@ PACKAGE='b9c8ce91-40ff-4ad3-8164-bc17c46afb44'
 STATION_URL=f'{BASE}/dataset/{PACKAGE}/resource/{STATION_RESOURCE}/download/beach-monitoring-stations.csv'
 RESULT_URL=f'{BASE}/dataset/{PACKAGE}/resource/{RESULT_RESOURCE}/download/beach-monitoring-results.csv'
 ADVISORY_RESOURCE='d5cd6a23-829c-426d-a63e-689a55a3db9c'
-STATION_FIELDS={'Station_id','Station_Name','Beach_Name','CountyName','NearestCityName','Station_UpperLat','Station_UpperLon','Station_LowerLat','Station_LowerLon'}
+STATION_FIELDS={'Station_id','Station_Name','AgencyStationIdentifier','Beach_Name','CountyName','NearestCityName','Station_UpperLat','Station_UpperLon','Station_LowerLat','Station_LowerLon'}
 RESULT_FIELDS={'RESULTS id','Station_id','SampleDate','Parameter','Qualifier','Result','Unit','AnalysisMethod','SampleType'}
 TARGETS=['Goleta Beach','Leadbetter','Refugio','Carpinteria','Santa Cruz Main Beach','Ocean Beach SF']
 

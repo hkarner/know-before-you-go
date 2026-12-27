@@ -87,3 +87,49 @@ Santa Cruz Main Beach needs shorthand station name confirmation; third
 commit adds a specific tested search correction. These are historical data,
 not current advisory or safety evidence. Live advisory ingestion, production
 publication, and preview remain intentionally pending.
+
+## Separate CEDEN and official advisory history (development candidate)
+
+December 26 live CEDEN probe (run 52016621802): 9,257 Enterococcus records,
+253 station codes, latest upstream sample December 2, 2026. The BeachWatch
+program records were reported with unknown data quality (QA and batch
+verification not reported). The CEDEN data dictionary explicitly says that
+this category requires review before use; do not present these as validated
+water quality or include them in summaries. The 2026 annual resource
+`7c2faf29-d5d3-4ad6-a429-442ed337febb` is a separate series, not a replacement
+or deduplicated merge. Catalog: https://publish.data.ca.gov/dataset/surface-water-chemistry-results
+(public, no restrictions on public use; monthly catalog update frequency).
+The annual ID is deliberately fixed to the verified resource; verify and add
+new year resources before 2027 refreshes. No guessed resource IDs.
+
+The compact pipeline requires an exact unique BeachWatch station code match
+and a coarse coordinate consistency check within 1 km. Unmapped, conflicting,
+ambiguous or sentinel coordinates remain excluded; no nearest-only joins.
+CEDEN uses CFU/100 mL Enterococcus grab records with explicit inequalities
+or equality, a known method and recognized source quality categories.
+Unreviewed categories and ND are not interpreted numerically. CEDEN output
+is explicitly *reported*, not independently verified. The historical
+BeachWatch parser now requires SampleType=Results, as observed in the live
+export. No combined-source GM; the static candidate does not export grades
+or computed means at all.
+
+Advisory history uses exact official station IDs or beach IDs, separately
+labeled scope, excluding conflicting IDs, malformed/future dates and
+duplicates. Never infer that a beach is open from dates, missing records or
+even reported reopening dates: these are historical records, not confirmed
+current conditions. No contact information, comments or description text
+is exported. Official search: https://beachwatch.waterboards.ca.gov/public/advisory.php
+
+After successful fresh BeachWatch ingestion, run:
+    python -m kbyg.compact --input generated/monitoring.json --output generated/static-candidate
+
+This produces a manifest, small statewide searchable index, and separate
+per-station JSONs, with provenance, retrieval and sample dates, history and
+CEDEN arrays, and official advisory history. It stages a new directory and
+refuses overwrites or count/size mismatches. The 80 MB ceiling protects
+deployment size; the branch-only CI uploads a one-day development candidate
+artifact only after passing validation. No raw CSV, database, subscriber
+data, automated emails, deployment or production changes. A future refresh
+must preserve the previous successful dataset when new retrieval fails.
+Fixture tests cover unmapped and ambiguous codes, coordinate conflict,
+quality exclusions, advisory scope and privacy, and failed replacement.
