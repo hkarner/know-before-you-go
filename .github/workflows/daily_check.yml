@@ -1,26 +1,12 @@
-name: Weekly beach grade fetch + alert check
+name: Legacy email alert workflow (retired)
 
 on:
-  schedule:
-    - cron: '0 9 * * 1'  # 9am UTC every Monday (2am PT)
-  workflow_dispatch:       # allows manual trigger from GitHub UI
+  workflow_dispatch:
 
+permissions:
+  contents: read
 jobs:
-  fetch-and-check:
+  retired:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - uses: actions/setup-python@v4
-        with:
-          python-version: '3.11'
-      - run: pip install supabase resend numpy pandas requests
-
-      # Step 1: Fetch latest CEDEN data into the database
-      - run: python fetch.py
-
-      # Step 2: Check grades and send alert emails if anything changed
-      - run: python alert_check.py
-        env:
-          RESEND_API_KEY: $ secrets.RESEND_API_KEY 
-          SUPABASE_URL: $ secrets.SUPABASE_URL 
-          SUPABASE_KEY: $ secrets.SUPABASE_KEY 
+      - run: echo "Retired. KBYG no longer uses email notification credentials. Use the validated public-data refresh workflow."

@@ -1,0 +1,66 @@
+{
+  "East Bay Parks District": [
+    "East Bay Regional Park District water quality",
+    "https://www.ebparks.org/natural-resources/water-quality"
+  ],
+  "Humboldt": [
+    "Humboldt County water quality",
+    "https://humboldtgov.org/1696/Water-Quality-Test-Results"
+  ],
+  "Long Beach City": [
+    "Long Beach recreational water samples",
+    "https://www.longbeach.gov/health/inspections-and-reporting/inspections/recreational-water-samples/"
+  ],
+  "Los Angeles": [
+    "LA County beach water quality \u00b7 hotline 800-525-5662",
+    "https://admin.publichealth.lacounty.gov/phcommon/public/eh/water_quality/beach_grades.cfm"
+  ],
+  "Marin": [
+    "Marin County beach water monitoring",
+    "https://www.marincounty.gov/departments/cda/env-health-svcs/prgm-beach-water-monitoring"
+  ],
+  "Mendocino": [
+    "Mendocino Environmental Health \u00b7 ocean hotline 707-234-6627",
+    "https://www.mendocinocounty.gov/All-Departments/Health-Services/Environmental-Health"
+  ],
+  "Monterey": [
+    "Monterey County beach water quality \u00b7 hotline 831-755-4599",
+    "https://www.countyofmonterey.gov/government/departments-a-h/health/environmental-health/general/public-beaches-water-quality"
+  ],
+  "Orange": [
+    "Orange County beach information",
+    "https://ocbeachinfo.com/"
+  ],
+  "San Diego": [
+    "San Diego County beach information",
+    "https://www.sdbeachinfo.com/"
+  ],
+  "San Francisco": [
+    "San Francisco beach water quality map",
+    "https://webapps.sfpuc.org/sapps/beachesandbay.html"
+  ],
+  "San Luis Obispo": [
+    "San Luis Obispo beach water quality monitoring",
+    "https://www.slocounty.ca.gov/departments/health-agency/public-health/environmental-health-services/all-environmental-health-services/recreational-health/beach-water-quality-monitoring"
+  ],
+  "San Mateo": [
+    "San Mateo County beach and creek updates",
+    "https://smchealth.org/beach-and-creek-updates/"
+  ],
+  "Santa Barbara": [
+    "Santa Barbara County ocean water monitoring",
+    "https://www.countyofsb.org/ch-ocean-water-monitoring-program"
+  ],
+  "Santa Cruz": [
+    "Santa Cruz County advisories",
+    "https://scceh.com/NewHome/Programs/WaterResources/SurfaceWaterStewardship/WaterQualityMonitoring/BeachWaterBodyAdvisories.aspx"
+  ],
+  "Sonoma": [
+    "Sonoma County ocean water quality",
+    "https://sonomacounty.gov/health-and-human-services/health-services/divisions/public-health/environmental-health/programs-and-services/ocean-water-quality"
+  ],
+  "Ventura": [
+    "Ventura County ocean water quality",
+    "https://vcrma.org/ocean-water-quality-monitoring-program"
+  ]
+}

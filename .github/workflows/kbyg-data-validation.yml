@@ -1,0 +1,129 @@
+name: KBYG Phase 2 data validation
+on:
+  # Scheduled events run only after this workflow is on the default branch.
+  schedule:
+    - cron: '23 13 * * *'
+  workflow_dispatch:
+  push:
+    branches: ['development/kbyg-data-validation']
+    paths: ['kbyg/**', 'tests/**', 'preview/**', 'scripts/**', '.github/workflows/kbyg-data-validation.yml']
+permissions:
+  contents: read
+concurrency:
+  group: kbyg-data-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  fixtures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest discover -s tests -v
+      - run: node --test preview/core.test.js
+      - run: node --check preview/app.js
+  source-probe:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m kbyg.refresh --probe
+  full-refresh-validation:
+    if: github.ref == 'refs/heads/development/kbyg-data-validation' || github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    needs: fixtures
+    timeout-minutes: 35
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Reuse validated historical snapshot for recent-source refresh
+        id: reuse
+        run: |
+          python - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          from datetime import datetime, timedelta
+          from zoneinfo import ZoneInfo
+          p=Path('preview/dataset')
+          m=json.loads((p/'manifest.json').read_text()) if (p/'manifest.json').exists() else {}
+          today=datetime.now(ZoneInfo('America/Los_Angeles')).date()
+          historical_date=m.get('historical',{}).get('retrieved_at','')[:10]
+          reuse=m.get('schema_version') in (3,4) and bool(historical_date) and (today-datetime.fromisoformat(historical_date).date()).days<7
+          if reuse:
+              index=json.loads((p/'stations.json').read_text())
+              assert len(index)==m['station_count'] and m['fib_reported_count']>1000
+              for s in index:
+                  d=json.loads((p/'stations'/f"{s['id']}.json").read_text())
+                  assert d['id']==s['id'] and len(d['fib_reported_samples'])==s['fib_reported_count']
+              shutil.copytree(p,'generated/static-candidate',ignore=shutil.ignore_patterns('feeds'))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write(f"reuse={'true' if reuse else 'false'}\n")
+          PY
+      - if: steps.reuse.outputs.reuse != 'true'
+        run: python -m kbyg.refresh --output generated/monitoring.json
+      - name: Print only aggregate validation statistics
+        if: steps.reuse.outputs.reuse != 'true'
+        run: |
+          python - <<'PY'
+          import json
+          from kbyg.monitoring import search
+          from kbyg.refresh import TARGETS
+          with open('generated/monitoring.json') as f:
+              data=json.load(f)
+          print({k:data[k] for k in ('station_count','sample_count','raw_rows_seen','retrieved_at','rejections')})
+          stations=[v['station'] for v in data['stations'].values()]
+          print('Most recent accepted sample:',max(s['sample_date'] for v in data['stations'].values() for s in v['samples']))
+          for q in TARGETS:
+              print(q,[(r['station']['id'],r['station']['name'],r['station']['county'],len(data['stations'][r['station']['id']]['samples'])) for r in search(stations,q,5)])
+          PY
+      - name: Validate compact candidate with separately qualified CEDEN and advisory history
+        if: steps.reuse.outputs.reuse != 'true'
+        run: python -m kbyg.compact
+      - name: Validate direct recent BeachWatch public monitoring results
+        run: |
+          python -m kbyg.direct
+      - name: Retrieve state-reported advisories and check local links
+        run: python -m kbyg.current_advisories
+      - name: Upload short-lived public-data candidate for review
+        uses: actions/upload-artifact@v4
+        with:
+          name: kbyg-static-candidate
+          path: generated/static-candidate/
+          retention-days: 1
+          if-no-files-found: error
+      - name: Assemble static site and public station feeds
+        run: python scripts/prepare_preview.py
+      - name: Fetch licensed Malibu photograph
+        run: |
+          curl --fail --location --retry 2 --max-time 45 'https://images.unsplash.com/photo-1580757810626-1eac431c15e5?fit=crop&w=1800&q=80&fm=jpg' -o preview/assets/malibu-wave.jpg
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('preview/assets/malibu-wave.jpg')
+          assert 10000 < p.stat().st_size < 2_000_000 and p.read_bytes()[:2] == b'\xff\xd8', 'Invalid JPEG photograph'
+          PY
+      - name: Build Census ZIP area reference (once per release)
+        run: |
+          if [ ! -s preview/zip-centers.json ]; then
+            curl --fail --location --retry 2 --max-time 90 'https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip' -o generated/zcta.zip
+            python scripts/zip_centers.py generated/zcta.zip
+          fi
+      - name: Publish only validated public snapshot
+        if: github.ref == 'refs/heads/development/kbyg-data-validation' || github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- preview/dataset preview/assets preview/zip-centers.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Publish validated static preview data and licensed assets"
+          git push origin HEAD:"$GITHUB_REF"
+      # Public data only. Schedule runs on the default branch.
+      # An approved linked project can auto-deploy validated data; verify the deployment after each refresh.

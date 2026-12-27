@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /dataset/
+Disallow: /type-preview.html
+Sitemap: https://know-before-you-go-ca.vercel.app/sitemap.xml
