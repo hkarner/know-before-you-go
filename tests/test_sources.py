@@ -51,3 +51,24 @@ class Sources(unittest.TestCase):
     def test_reject_non_result_sample(self):
         row=raw(); row['SampleType']='FieldBlank'; st=directory()
         with self.assertRaises(ValueError): build_snapshot(st,[row],TODAY,'fixture')
+
+class AnnualResourceDiscovery(unittest.TestCase):
+    def test_two_recent_published_resources_and_new_year(self):
+        from kbyg.ceden import select_annual_resources
+        def entry(year, i):
+            return {'name':f'{year} CEDEN Water Chemistry Data','format':'CSV','datastore_active':True,'id':f'00000000-0000-0000-0000-{i:012d}'}
+        a,b,c=entry(2024,1),entry(2025,2),entry(2026,3)
+        p={'success':True,'result':{'resources':[a,b,c,{'name':'All Years','format':'ZIP'}]}}
+        self.assertEqual(select_annual_resources(p,date(2026,12,26)),[(2026,c['id']),(2025,b['id'])])
+        self.assertEqual(select_annual_resources(p,date(2027,1,1)),[(2026,c['id']),(2025,b['id'])])
+        p['result']['resources'].append(entry(2027,4))
+        self.assertEqual([x[0] for x in select_annual_resources(p,date(2027,1,1))],[2027,2026])
+        self.assertRaises(ValueError,select_annual_resources,p,date(2029,1,1))
+        p['result']['resources'].append(entry(2027,5))
+        self.assertRaises(ValueError,select_annual_resources,p,date(2027,1,1))
+    def test_source_year_not_hardcoded_on_rollover(self):
+        st=directory(); d=date(2027,1,2)
+        row=ceden(SampleDate='2027-01-01')
+        s,why=parse(row,st,code_index(st),d,2027,'fixture-2027')
+        self.assertIsNone(why); self.assertEqual(s['source_resource'],'fixture-2027')
+        self.assertEqual(parse(row,st,code_index(st),d,2026)[1],'outside_source_year')

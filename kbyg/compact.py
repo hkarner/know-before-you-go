@@ -4,7 +4,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from .refresh import publish, TARGETS
 from .monitoring import search
-from .ceden import fetch_rows, collect
+from .ceden import collect_recent
 from .advisories import fetch as fetch_advisories
 
 # Explicit fixed schemas; small date/value arrays with dictionary-coded methods.
@@ -55,7 +55,7 @@ def main():
     with open(a.input) as f: snapshot=json.load(f)
     stations={sid:v['station'] for sid,v in snapshot['stations'].items()}
     today=date.fromisoformat(snapshot['as_of'])
-    c,cm=collect(fetch_rows(),stations,today); cm['retrieved_at']=stamp()
+    c,cm=collect_recent(stations,today); cm['retrieved_at']=stamp()
     sa,ba,am=fetch_advisories(stations,today); am['retrieved_at']=stamp()
     compact(snapshot,c,cm,sa,ba,am,a.output)
 
