@@ -8,3 +8,6 @@ h1,h2,.station-card h3{font-weight:500;font-optical-sizing:auto;font-variation-s
 @media(max-width:1050px){.directory-actions{width:100%}}
 @media(max-width:650px){.directory-filters{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.directory-actions .outline{flex:1}#station-map{height:365px}.record-tabs button{flex:1 1 110px}.result-heading{align-items:flex-start}}
 @media(max-width:480px){.hero h1{font-size:clamp(3.25rem,14vw,3.85rem)}}
+
+/* Named surf locations are separate from official sampling locations. */
+.surf-matches{background:#edf6f1;border:1px solid #c4dad3;border-radius:10px;padding:18px;margin:0 0 18px}.surf-heading{margin:0 0 10px}.surf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}.surf-card{background:#fff;border:1px solid var(--line);border-radius:7px;padding:15px;min-width:0}.surf-card.selected{border-color:#368c81;border-width:2px;padding:14px}.surf-card h4{font-size:1.15rem;font-weight:700;line-height:1.25;margin:0 0 8px}.surf-card p{font-size:.92rem;margin:0 0 10px}.surf-links{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;line-height:1.4;margin-bottom:8px}.surf-card button{margin-top:5px;min-height:40px}
