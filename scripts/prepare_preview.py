@@ -41,8 +41,9 @@ def rss(station,records,manifest,path):
     columns=manifest['historical_columns']; ccols=manifest['ceden_columns']
     hs=[dict(zip(columns,r)) for r in records['historical_samples']]
     cs=[dict(zip(ccols,r)) for r in records['ceden_reported_samples']]
+    ds=[dict(zip(manifest['direct_columns'],r)) for r in records['direct_reported_samples']]
     fs=[dict(zip(manifest['fib_columns'],r)) for r in records['fib_reported_samples']]
-    for source,samples,url,qual in [('Safe to Swim',fs,manifest['fib']['url'],'Standardized reported observation; source QA limitations'),('BeachWatch',hs,manifest['historical']['source'],'Historical measurement'),('CEDEN',cs,manifest['ceden']['url'],'Separately reported Enterococcus observation; source QA limitations')]:
+    for source,samples,url,qual in [('BeachWatch recent',ds,manifest['direct']['url'],'Publicly reported Enterococcus observation; QA not provided'),('Safe to Swim',fs,manifest['fib']['url'],'Standardized reported observation; source QA limitations'),('BeachWatch',hs,manifest['historical']['source'],'Historical measurement'),('CEDEN',cs,manifest['ceden']['url'],'Separately reported Enterococcus observation; source QA limitations')]:
         for r in sorted(samples,key=lambda x:(x['sample_date'],str(x['id'])),reverse=True)[:10]:
             item=ET.SubElement(ch,'item')
             element(item,'title',f'{source} — {name}: sample dated {r["sample_date"]}')
@@ -56,7 +57,7 @@ def main():
     p=argparse.ArgumentParser();p.add_argument('--candidate',default='generated/static-candidate');p.add_argument('--preview',default='preview');args=p.parse_args()
     source=Path(args.candidate);preview=Path(args.preview)
     manifest=json.loads((source/'manifest.json').read_text());stations=json.loads((source/'stations.json').read_text())
-    if len(stations)!=manifest['station_count'] or manifest['schema_version']!=3 or len(stations)<500:raise ValueError('Candidate manifest/size mismatch')
+    if len(stations)!=manifest['station_count'] or manifest['schema_version']!=4 or len(stations)<500:raise ValueError('Candidate manifest/size mismatch')
     feeds=source/'feeds';feeds.mkdir(exist_ok=False)
     for s in stations:
         sid=s['id']
