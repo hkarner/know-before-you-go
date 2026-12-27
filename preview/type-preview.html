@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#103b46"><meta name="description" content="Explore California beach monitoring records, save favorite stations, and find official advisories.">
+<meta name="robots" content="noindex,nofollow"><title>KBYG | Typography comparison</title>
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./assets/icon-192.png"><link rel="apple-touch-icon" href="./assets/icon-192.png"><link rel="stylesheet" href="./styles.css">
+<link rel="stylesheet" href="./type-preview.css">
+</head>
+<body data-type="fraunces">
+<a class="skip" href="#main">Skip to monitoring</a>
+<header class="topbar"><a class="brand" href="./" aria-label="Know Before You Go home"><span class="wave-mark" aria-hidden="true">≈</span><span>KNOW BEFORE<span class="brand-small">YOU GO</span></span></a>
+<nav aria-label="Main navigation"><a href="#explore">Explore</a><a href="#saved">Saved beaches <span id="saved-count"></span></a><a href="#methodology">How it works</a><button class="outline small" id="install" hidden>Install app</button></nav></header>
+<aside class="type-toolbar" aria-labelledby="type-label">
+<div class="type-intro"><strong id="type-label">Choose your type</strong><span>Same layout, four type treatments.</span></div>
+<div class="type-options" role="group" aria-label="Typography choices">
+  <button type="button" data-choice="original" aria-pressed="false"><strong>Original</strong><small>Georgia · system</small></button>
+  <button type="button" data-choice="fraunces" aria-pressed="true"><strong>Surf heritage</strong><small>Fraunces</small></button>
+  <button type="button" data-choice="bricolage" aria-pressed="false"><strong>Modern surf</strong><small>Bricolage Grotesque</small></button>
+  <button type="button" data-choice="newsreader" aria-pressed="false"><strong>Coastal editorial</strong><small>Newsreader</small></button>
+</div>
+<p class="type-caption" id="type-caption" role="status" aria-live="polite">Loading the typeface…</p>
+</aside>
+<main id="main">
+<section class="hero"><div class="hero-copy"><span class="overline">California coast · beach monitoring</span><h1>Know before<br>you go.</h1><p>Find your favorite stretch of coast, explore water-quality measurements, and check the latest official beach advisories.</p><a class="button" href="#explore">Explore beaches <span aria-hidden="true">↗</span></a></div><div class="hero-photo" role="img" aria-label="Breaking ocean wave photographed in Malibu, California"><a class="photo-credit" href="https://unsplash.com/photos/blue-ocean-waves-during-daytime-DpVcFpQr1dA" target="_blank" rel="noopener noreferrer">Malibu, CA · Dylan Sauerwein / Unsplash</a></div></section>
+<section class="freshness-bar" aria-label="Data freshness"><span class="dot" aria-hidden="true"></span><div><strong>Last successful data pull:</strong> <span id="last-pulled">Loading source metadata…</span><span class="subtle" id="retrieval-note"></span></div><button id="refresh" class="text-button">Check for updates ↻</button></section>
+<div class="content">
+<section class="disclaimer"><strong>Check before entering the water.</strong> Monitoring records are historical, and the most recent sample may be months old. KBYG does not issue safety grades or official advisories. <a href="https://mywaterquality.ca.gov/safe-to-swim/safe-to-swim-maps.html" target="_blank" rel="noopener noreferrer">See official California advisories ↗</a></section>
+<section id="explore" class="section"><div class="section-title"><div><span class="overline dark">Find a monitoring station</span><h2>Explore the coast</h2></div><span id="directory-count" class="muted"></span></div>
+<form id="search-form" class="search-panel"><label for="query">Beach, city, county or station name</label><div class="search-row"><input id="query" autocomplete="off" placeholder="e.g. Goleta Beach, Ocean Beach SF" type="search"><button class="button dark-button" type="submit">Search</button><button class="outline" id="nearby" type="button">Near me</button></div><div class="quick" aria-label="Popular searches"><span>Try:</span><button type="button" data-query="Goleta Beach">Goleta</button><button type="button" data-query="Leadbetter">Leadbetter</button><button type="button" data-query="Refugio">Refugio</button><button type="button" data-query="Carpinteria">Carpinteria</button><button type="button" data-query="Santa Cruz Main Beach">Santa Cruz</button><button type="button" data-query="Ocean Beach SF">Ocean Beach SF</button></div></form>
+<div id="notice" role="status" aria-live="polite" class="notice"></div>
+<div id="results" class="results"></div>
+<div id="station-detail" hidden tabindex="-1" class="station-detail"></div></section>
+<section id="saved" class="section saved-section"><div class="section-title"><div><span class="overline dark">Your coastline</span><h2>Saved beaches</h2></div></div><p>Favorites and update checks stay on this device. No account or email address is needed.</p><div id="saved-results" class="results"></div><div id="alerts" class="notice" aria-live="polite"></div></section>
+<section id="methodology" class="section methodology"><div class="section-title"><div><span class="overline dark">Behind the data</span><h2>How it works</h2></div></div><div class="method-grid">
+<article><h3>Historical monitoring</h3><p>California Water Boards BeachWatch data are validated for station identifiers, explicit results, indicator, units, method and sampling date. Counts are measurement records, not days. The directory includes historical sites.</p><a href="https://publish.data.ca.gov/dataset/beach-water-quality-postings-and-closures" target="_blank" rel="noopener noreferrer">BeachWatch source ↗</a></article>
+<article><h3>Separately reported CEDEN data</h3><p>Additional Enterococcus observations may have unknown source QA. They remain separate from BeachWatch and are not used to infer safety, combine averages or determine compliance. Missing data never mean safe conditions.</p><a href="https://publish.data.ca.gov/dataset/surface-water-chemistry-results" target="_blank" rel="noopener noreferrer">CEDEN source ↗</a></article>
+<article><h3>Official advisories</h3><p>Local health agencies issue postings and closures. Historical events are clearly dated; no current status is inferred. For current decisions, consult official agency information before visiting.</p><a href="https://www.waterboards.ca.gov/water_issues/programs/beaches/beach_water_quality/" target="_blank" rel="noopener noreferrer">Local agency directory ↗</a></article>
+<article><h3>Your data stays yours</h3><p>Install this web app from your browser; saves and update history are local. Location is only requested after you choose Near me and is used for distance calculations in your browser. No account, subscription database or email. Update notifications appear when the app checks successfully; background delivery is not supported in this preview.</p><button class="text-button" id="install-guide">How to install</button></article></div><details><summary>Source retrieval timestamps and limitations</summary><div id="source-details">Loading data provenance…</div></details></section>
+<section class="install-panel" id="install-info" hidden><h2>Install KBYG</h2><p>On iPhone or iPad, open the site in Safari, use Share, then Add to Home Screen. On Mac Safari, choose File or Share → Add to Dock. In compatible desktop or Android browsers, look for Install app in the browser menu. No app-store purchase is required.</p><button class="outline" id="close-install">Close</button></section>
+</div></main>
+<footer><div><strong>KNOW BEFORE YOU GO</strong><p>California beach monitoring · independent personal project</p><a href="#methodology">Data &amp; limitations</a></div><img src="./assets/creator.png" alt="Creator's mark" loading="lazy"></footer>
+<script type="module" src="./app.js"></script>
+<script src="./type-preview.js" defer></script></body></html>

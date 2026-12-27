@@ -1,0 +1,1 @@
+Typography comparison assets only. Unmodified upstream variable TTF files from https://github.com/google/fonts/tree/main/ofl (Fraunces, Bricolage Grotesque, Newsreader, Atkinson Hyperlegible Next). Individual SIL OFL 1.1 copyright and license notices included alongside each font. Final production font choice may be optimized to WOFF2 after approval. No remote font requests.
