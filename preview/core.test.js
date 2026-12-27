@@ -43,3 +43,18 @@ test('advisories distinguish related vs exact and never infer clearance from bla
 });
 
 test('own station warning displays before the related warning',()=>{const station={id:'1',county:'San Mateo',beach_name:'Beach'},related={county:'San Mateo',beach:'Beach',station_id:'2',type:'Closure',start_date:'2026-12-23'},exact={...related,station_id:'1',type:'Posting',start_date:'2026-12-20'};assert.equal(advisoryReports(station,{events:[related,exact]},TODAY).reports[0].station_id,'1')});
+import {lookupSurfSpots,candidateStationRows,candidateSpots,zipCode,zipStationRows} from './core.js';
+test('contributed surf names remain separate from verified aliases and ambiguous OB is explicit',()=>{
+ assert.equal(candidateSpots.length,150);
+ assert.equal(lookupSurfSpots(surfFixtures,'Mavs')[0].id,'mavericks');
+ assert.equal(lookupSurfSpots(surfFixtures,'Torrance Beach The Avenues')[0].id,'avenues-redondo');
+ const obs=lookupSurfSpots(surfFixtures,'OB');assert.equal(obs.length,2);assert.ok(obs.every(o=>o.candidate));
+ assert.equal(lookupSurfSpots(surfFixtures,'Ocean Beach').length,0);
+ const unknown=lookupSurfSpots([],'Bee Hives')[0];assert.equal(unknown.candidate,true);assert.deepEqual(candidateStationRows(s,unknown),[]);
+ const sf=obs.find(o=>o.county==='San Francisco');assert.deepEqual(candidateStationRows(s,sf).map(r=>r.s.id),['4']);
+});
+test('ZIP search retains approximate distance, rejects missing ZIPs and excludes far stations',()=>{
+ assert.equal(zipCode('90277-1234'),'90277');assert.equal(zipCode('Mavericks'),null);
+ assert.equal(zipStationRows(s,{'93117':[34.4,-119.8]},'99999'),null);
+ const rows=zipStationRows(s,{'93117':[34.4,-119.8]},'93117');assert.equal(rows[0].s.id,'1');assert.ok(rows.every(r=>r.kind.includes('approximate ZIP')&&r.distance<=80));assert.ok(!rows.some(r=>r.s.id==='4'));
+});

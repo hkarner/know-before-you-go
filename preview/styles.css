@@ -37,3 +37,5 @@ h1,h2,.station-card h3{font-weight:500;font-optical-sizing:auto;font-variation-s
 .method-body h2{font-size:2rem;margin-top:35px}
 .method-body article{background:#fff;padding:20px;border:1px solid var(--line);border-radius:10px;margin:14px 0}
 .method-body li{margin-bottom:7px}.method-body td{font-size:.9rem}.method-body th{position:static}
+
+@media(min-width:1000px){.method-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}

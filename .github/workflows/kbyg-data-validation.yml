@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['development/kbyg-data-validation']
-    paths: ['kbyg/**', 'tests/**', 'preview/**', 'scripts/prepare_preview.py', '.github/workflows/kbyg-data-validation.yml']
+    paths: ['kbyg/**', 'tests/**', 'preview/**', 'scripts/**', '.github/workflows/kbyg-data-validation.yml']
 permissions:
   contents: read
 concurrency:
@@ -110,14 +110,20 @@ jobs:
           p=Path('preview/assets/malibu-wave.jpg')
           assert 10000 < p.stat().st_size < 2_000_000 and p.read_bytes()[:2] == b'\xff\xd8', 'Invalid JPEG photograph'
           PY
-      - name: Publish only validated public snapshot to isolated development branch
+      - name: Build Census ZIP area reference (once per release)
+        run: |
+          if [ ! -s preview/zip-centers.json ]; then
+            curl --fail --location --retry 2 --max-time 90 'https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_zcta_national.zip' -o generated/zcta.zip
+            python scripts/zip_centers.py generated/zcta.zip
+          fi
+      - name: Publish only validated public snapshot
         if: github.ref == 'refs/heads/development/kbyg-data-validation' || github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- preview/dataset preview/assets
+          git add -- preview/dataset preview/assets preview/zip-centers.json
           git diff --cached --quiet && exit 0
           git commit -m "Publish validated static preview data and licensed assets"
           git push origin HEAD:"$GITHUB_REF"
-      # No email or private data access. Schedule is inert until default-branch approval.
+      # Public data only. Schedule runs on the default branch.
       # An approved linked project can auto-deploy validated data; verify the deployment after each refresh.
