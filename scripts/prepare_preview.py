@@ -36,14 +36,13 @@ def rss(station,records,manifest,path):
     name=station['beach_name'] or station['name']
     element(ch,'title',f'KBYG — {name} ({station["id"]})')
     element(ch,'link',manifest['historical']['source'])
-    element(ch,'description','Historical and separately reported CEDEN and Safe to Swim observations. Not real-time safety alerts. Check official county advisories.')
+    element(ch,'description','Reported BeachWatch and Safe to Swim observations. Not real-time safety alerts. Check official county advisories.')
     element(ch,'lastBuildDate',format_datetime(datetime.fromisoformat(manifest['built_at'])))
     columns=manifest['historical_columns']; ccols=manifest['ceden_columns']
     hs=[dict(zip(columns,r)) for r in records['historical_samples']]
-    cs=[dict(zip(ccols,r)) for r in records['ceden_reported_samples']]
     ds=[dict(zip(manifest['direct_columns'],r)) for r in records['direct_reported_samples']]
     fs=[dict(zip(manifest['fib_columns'],r)) for r in records['fib_reported_samples']]
-    for source,samples,url,qual in [('BeachWatch recent',ds,manifest['direct']['url'],'Publicly reported Enterococcus observation; QA not provided'),('Safe to Swim',fs,manifest['fib']['url'],'Standardized reported observation; source QA limitations'),('BeachWatch',hs,manifest['historical']['source'],'Historical measurement'),('CEDEN',cs,manifest['ceden']['url'],'Separately reported Enterococcus observation; source QA limitations')]:
+    for source,samples,url,qual in [('BeachWatch recent',ds,manifest['direct']['url'],'Publicly reported Enterococcus observation; QA not provided'),('Safe to Swim',fs,manifest['fib']['url'],'Standardized reported observation; source QA limitations'),('BeachWatch',hs,manifest['historical']['source'],'Historical measurement')]:
         for r in sorted(samples,key=lambda x:(x['sample_date'],str(x['id'])),reverse=True)[:10]:
             item=ET.SubElement(ch,'item')
             element(item,'title',f'{source} — {name}: sample dated {r["sample_date"]}')
@@ -64,7 +63,10 @@ def main():
         if not sid.isdecimal():raise ValueError('station id invalid')
         records=json.loads((source/'stations'/f'{sid}.json').read_text())
         if records['id']!=sid:raise ValueError('station id mismatch')
+        # Compact first-party direct-source inputs for list-card summaries.
+        s['direct_summary_rows']=[[r[0],r[2],r[3],r[4],r[5]] for r in records['direct_reported_samples']]
         rss(s,records,manifest,feeds/f'{sid}.xml')
+    (source/'stations.json').write_text(json.dumps(stations,separators=(',',':'),ensure_ascii=False))
     target=preview/'dataset'
     if target.exists():shutil.rmtree(target)
     shutil.copytree(source,target)

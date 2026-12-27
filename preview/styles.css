@@ -11,3 +11,29 @@ h1,h2,.station-card h3{font-weight:500;font-optical-sizing:auto;font-variation-s
 
 /* Named surf locations are separate from official sampling locations. */
 .surf-matches{background:#edf6f1;border:1px solid #c4dad3;border-radius:10px;padding:18px;margin:0 0 18px}.surf-heading{margin:0 0 10px}.surf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}.surf-card{background:#fff;border:1px solid var(--line);border-radius:7px;padding:15px;min-width:0}.surf-card.selected{border-color:#368c81;border-width:2px;padding:14px}.surf-card h4{font-size:1.15rem;font-weight:700;line-height:1.25;margin:0 0 8px}.surf-card p{font-size:.92rem;margin:0 0 10px}.surf-links{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82rem;line-height:1.4;margin-bottom:8px}.surf-card button{margin-top:5px;min-height:40px}
+
+/* Clear, scoped monitoring summaries; color is secondary to the text. */
+.advisory-box,.rating-box{display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:8px;padding:12px;background:#f6f7f6;min-width:0;overflow-wrap:anywhere}
+.advisory-box{background:#f4f2ed;border-color:#e1d9cc;color:#4e4540}
+.advisory-box.reported{background:#fff2df;border-color:#d9af74;color:#603509;border-left:5px solid #ad6419}
+.advisory-box a,.rating-box a{font-size:.83rem;font-weight:650}
+.advisory-box small,.rating-box small{display:block;font-size:.82rem;line-height:1.35}
+.advisory-box ul{margin:2px 0 3px;padding-left:17px;font-size:.84rem}
+.rating-box{background:#f8faf8}
+.rating-box .muted{margin:3px 0}
+.rating-pill{border-radius:4px;font-weight:750;font-size:.88rem;padding:5px 9px;align-self:flex-start;line-height:1.25;background:#e8ecea;color:#46504e}
+.rating-pill.within{background:#dcf1e8;color:#1b5a43}
+.rating-pill.recent{background:#f8e4bd;color:#71430b}
+.rating-pill.high{background:#f8ded8;color:#8a2c25}
+.rating-value{font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--deep)}
+.station-card .rating-box{padding:10px 12px}
+.station-card .advisory-box{margin-top:4px}
+.station-card .advisory-box strong{font-size:.89rem}
+.station-card .advisory-box li{font-size:.8rem}
+.surf-resources{padding:18px 0 0;border-top:1px solid var(--line);margin-top:18px}
+.surf-resources a{display:inline-block;margin-right:14px;margin-bottom:8px}
+.method-body{max-width:980px;margin:auto;padding:40px clamp(18px,5vw,50px) 65px}
+.method-body h1{font-size:clamp(2.8rem,6vw,4.9rem)}
+.method-body h2{font-size:2rem;margin-top:35px}
+.method-body article{background:#fff;padding:20px;border:1px solid var(--line);border-radius:10px;margin:14px 0}
+.method-body li{margin-bottom:7px}.method-body td{font-size:.9rem}.method-body th{position:static}

@@ -1,12 +1,16 @@
 name: KBYG Phase 2 data validation
 on:
+  # Scheduled events run only after this workflow is on the default branch.
+  schedule:
+    - cron: '23 13 * * *'
+  workflow_dispatch:
   push:
     branches: ['development/kbyg-data-validation']
     paths: ['kbyg/**', 'tests/**', 'preview/**', 'scripts/prepare_preview.py', '.github/workflows/kbyg-data-validation.yml']
 permissions:
   contents: read
 concurrency:
-  group: kbyg-phase2-data-validation
+  group: kbyg-data-validation-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   fixtures:
@@ -21,6 +25,7 @@ jobs:
       - run: node --test preview/core.test.js
       - run: node --check preview/app.js
   source-probe:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -30,6 +35,7 @@ jobs:
           python-version: '3.11'
       - run: python -m kbyg.refresh --probe
   full-refresh-validation:
+    if: github.ref == 'refs/heads/development/kbyg-data-validation' || github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     needs: fixtures
     timeout-minutes: 35
@@ -40,17 +46,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Reuse today's validated schema 3 snapshot for direct-source migration only
+      - name: Reuse validated historical snapshot for recent-source refresh
         id: reuse
         run: |
           python - <<'PY'
           import json, os, shutil
           from pathlib import Path
-          from datetime import datetime
+          from datetime import datetime, timedelta
           from zoneinfo import ZoneInfo
           p=Path('preview/dataset')
           m=json.loads((p/'manifest.json').read_text()) if (p/'manifest.json').exists() else {}
-          reuse=m.get('schema_version')==3 and m.get('as_of')==datetime.now(ZoneInfo('America/Los_Angeles')).date().isoformat()
+          today=datetime.now(ZoneInfo('America/Los_Angeles')).date()
+          historical_date=m.get('historical',{}).get('retrieved_at','')[:10]
+          reuse=m.get('schema_version') in (3,4) and bool(historical_date) and (today-datetime.fromisoformat(historical_date).date()).days<7
           if reuse:
               index=json.loads((p/'stations.json').read_text())
               assert len(index)==m['station_count'] and m['fib_reported_count']>1000
@@ -81,7 +89,10 @@ jobs:
         if: steps.reuse.outputs.reuse != 'true'
         run: python -m kbyg.compact
       - name: Validate direct recent BeachWatch public monitoring results
-        run: python -m kbyg.direct
+        run: |
+          python -m kbyg.direct
+      - name: Retrieve state-reported advisories and check local links
+        run: python -m kbyg.current_advisories
       - name: Upload short-lived public-data candidate for review
         uses: actions/upload-artifact@v4
         with:
@@ -100,12 +111,13 @@ jobs:
           assert 10000 < p.stat().st_size < 2_000_000 and p.read_bytes()[:2] == b'\xff\xd8', 'Invalid JPEG photograph'
           PY
       - name: Publish only validated public snapshot to isolated development branch
-        if: github.ref == 'refs/heads/development/kbyg-data-validation'
+        if: github.ref == 'refs/heads/development/kbyg-data-validation' || github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- preview/dataset preview/assets
           git diff --cached --quiet && exit 0
           git commit -m "Publish validated static preview data and licensed assets"
-          git push origin HEAD:refs/heads/development/kbyg-data-validation
-      # No deploy, no email or private data access; main remains unchanged.
+          git push origin HEAD:"$GITHUB_REF"
+      # No email or private data access. Schedule is inert until default-branch approval.
+      # An approved linked project can auto-deploy validated data; verify the deployment after each refresh.

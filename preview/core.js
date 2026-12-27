@@ -46,7 +46,7 @@ export function relatedSurfSpots(query){const q=norm(query);return q?surfSpots.f
 export function surfStationRows(stations,spot){return stations.filter(s=>spot.areas.some(a=>norm(a.beach)===norm(s.beach_name)&&norm(a.county)===norm(s.county))).map(s=>{const preferred=spot.preferred&&norm(spot.preferred)===norm(s.name);return {s,score:preferred?100:80,kind:preferred?'Documented shoreline station near Mavericks Beach · not offshore break':'Related beach area · verify station'}}).sort((a,b)=>b.score-a.score||(newestSample(b.s)?.date||'').localeCompare(newestSample(a.s)?.date||'')||(b.s.history_count||0)-(a.s.history_count||0)||String(a.s.id).localeCompare(String(b.s.id)))}
 export const regions={'North Coast':['Humboldt','Mendocino','Sonoma'],'San Francisco Bay Area':['Marin','San Francisco','San Mateo','East Bay Parks District'],'Central Coast':['Santa Cruz','Monterey','San Luis Obispo','Santa Barbara'],'Southern California':['Ventura','Los Angeles','Long Beach City','Orange','San Diego']};
 export function areaLabel(area){return !area?'Monitoring area not listed':['Long Beach City','East Bay Parks District'].includes(area)?area:area+' County'}
-export function filterStations(stations,{region='',area='',status='',source=''}={}){return stations.filter(s=>(!region||regions[region]?.includes(s.county))&&(!area||s.county===area)&&(!status||s.status===status)&&(!source||(source==='beachwatch'?(s.history_count||0)>0:source==='ceden'?(s.ceden_reported_count||0)>0:source==='direct'?(s.direct_reported_count||0)>0:source==='fib'?(s.fib_reported_count||0)>0:source==='none'?!(s.history_count||s.ceden_reported_count||s.fib_reported_count||s.direct_reported_count):true)))}
+export function filterStations(stations,{region='',area='',status='',source=''}={}){return stations.filter(s=>(!region||regions[region]?.includes(s.county))&&(!area||s.county===area)&&(!status||s.status===status)&&(!source||(source==='beachwatch'?(s.history_count||0)>0:source==='ceden'?(s.ceden_reported_count||0)>0:source==='direct'?(s.direct_reported_count||0)>0:source==='fib'?(s.fib_reported_count||0)>0:source==='none'?!(s.history_count||s.fib_reported_count||s.direct_reported_count):true)))}
 export function beachGroups(stations){const groups=new Map();for(const s of stations){const key=s.beach_id?'beach:'+s.beach_id:'station:'+s.id;let g=groups.get(key);if(!g){g={key,name:s.beach_name||s.name||'Unnamed monitoring location',stations:[],areas:new Set(),cities:new Set()};groups.set(key,g)}g.stations.push(s);if(s.county)g.areas.add(s.county);if(s.city)g.cities.add(s.city)}return [...groups.values()].map(g=>({...g,areas:[...g.areas].sort(),cities:[...g.cities].sort(),active:g.stations.filter(s=>s.status==='Active').length,ceden:g.stations.filter(s=>s.ceden_reported_count>0).length,fib:g.stations.filter(s=>s.fib_reported_count>0).length,direct:g.stations.filter(s=>s.direct_reported_count>0).length})).sort((a,b)=>a.name.localeCompare(b.name)||a.key.localeCompare(b.key))}
 export function pageSlice(rows,shown,size=18){return {items:rows.slice(0,shown),remaining:Math.max(0,rows.length-shown),next:Math.min(rows.length,shown+size)}}
 export function nearbyStations(stations,lat,lon,limit=12){
@@ -60,7 +60,49 @@ export function ageDays(value,today=new Date()){if(!value||!/^[0-9]{4}-[0-9]{2}-
 export function rowObjects(rows,columns){return rows.map(r=>Object.fromEntries(columns.map((k,i)=>[k,r[i]])))}
 export function comparable(rows,ind,unit,method,start,end){return rows.filter(r=>r.indicator===ind&&r.unit===unit&&r.method===method&&(!start||r.sample_date>=start)&&(!end||r.sample_date<=end))}
 export function latestPull(manifest){const values=[manifest.historical?.retrieved_at,manifest.ceden?.retrieved_at,manifest.advisories?.retrieved_at,...(manifest.schema_version>=3?[manifest.fib?.retrieved_at]:[]),...(manifest.schema_version>=4?[manifest.direct?.retrieved_at]:[])];return values.every(x=>x&&Number.isFinite(Date.parse(x)))?values.sort((a,b)=>Date.parse(a)-Date.parse(b)).at(-1):null}
-export function updates(previous,current){if(!previous)return [];const out=[];if(current.direct_latest&&(!previous.direct_latest||current.direct_latest>previous.direct_latest))out.push('Newer BeachWatch recent sampling date available');if(current.fib_latest&&(!previous.fib_latest||current.fib_latest>previous.fib_latest))out.push('Newer Safe to Swim sampling date available');if(current.history_latest&&(!previous.history_latest||current.history_latest>previous.history_latest))out.push('Newer BeachWatch sampling date available');if(current.ceden_latest&&(!previous.ceden_latest||current.ceden_latest>previous.ceden_latest))out.push('Newer separately reported CEDEN observation');return out}
+export function updates(previous,current){if(!previous)return [];const out=[];if(current.direct_latest&&(!previous.direct_latest||current.direct_latest>previous.direct_latest))out.push('Newer BeachWatch recent sampling date available');if(current.fib_latest&&(!previous.fib_latest||current.fib_latest>previous.fib_latest))out.push('Newer Safe to Swim sampling date available');if(current.history_latest&&(!previous.history_latest||current.history_latest>previous.history_latest))out.push('Newer BeachWatch sampling date available');return out}
 
 // The latest available sample date is not current conditions. Keep source identity.
-export function newestSample(s){return [{key:'direct',date:s.direct_latest,label:'BeachWatch recent'},{key:'fib',date:s.fib_latest,label:'Safe to Swim'},{key:'ceden',date:s.ceden_latest,label:'CEDEN annual'},{key:'beachwatch',date:s.history_latest,label:'BeachWatch archive'}].filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
+export function newestSample(s){return [{key:'direct',date:s.direct_latest,label:'BeachWatch recent'},{key:'fib',date:s.fib_latest,label:'Safe to Swim'},{key:'beachwatch',date:s.history_latest,label:'BeachWatch archive'}].filter(x=>x.date).sort((a,b)=>b.date.localeCompare(a.date))[0]||null}
+
+// Only compare reported marine Enterococcus, using method/unit pairs verified
+// against the approved ambient-water microbiology methods (40 CFR 136.3).
+// This is a sample comparison, never a clearance or regulatory compliance determination.
+export const SAMPLE_LIMIT=104;
+export const RATING_LABELS={within:'Within health limit',recent:'Recently high bacteria',high:'High bacteria',stale:'Test results outdated',unknown:'Not enough data'};
+const approvedPairs=new Set(['MPN/100 mL|Enterolert','MPN/100 mL|SM 9230 D','CFU/100 mL|EPA 1600','CFU/100 mL|SM 9230 C']);
+export function compareSample(r){
+ if(!approvedPairs.has(r.unit+'|'+r.method)||typeof r.value!=='number'||!Number.isFinite(r.value)||r.value<0)return null;
+ const v=r.value,q=r.qualifier;
+ if(q==='=')return v>SAMPLE_LIMIT?'high':'within';
+ if((q==='<'||q==='<=')&&v<=SAMPLE_LIMIT)return 'within';
+ if((q==='>'&&v>=SAMPLE_LIMIT)||(q==='>='&&v>SAMPLE_LIMIT))return 'high';
+ return null; // qualifier crosses limit, presence-only, unsupported result
+}
+const ratingDate=(str,today)=>{if(typeof str!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(str)||!Number.isFinite(Date.parse(str)))return null;const d=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Los_Angeles',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(today);const get=t=>d.find(x=>x.type===t).value;const days=(Date.parse(get('year')+'-'+get('month')+'-'+get('day'))-Date.parse(str))/86400000;return days>=0?days:null};
+export function sampleRating(station,rows=station.direct_summary_rows??[],today=new Date()){
+ const marine=['Open Coast','Sound, Bay, or Inlet'].includes(station.water_body_type);
+ const result=(key,date=null,r=null,why='',recentDate=null)=>({key,label:RATING_LABELS[key],date,age:ratingDate(date,today),row:r,reason:why,recentDate});
+ if(!marine)return result('unknown',null,null,'This comparison is only for monitored coastal marine areas.');
+ const clean=rows.map(x=>Array.isArray(x)?{sample_date:x[0],value:x[1],qualifier:x[2],unit:x[3],method:x[4]}:x).filter(x=>x&&ratingDate(x.sample_date,today)!==null).sort((a,b)=>b.sample_date.localeCompare(a.sample_date));
+ if(!clean.length){const date=station.direct_latest||station.history_latest||null;const age=ratingDate(date,today);return age!==null&&age>14?result('stale',date,null,'No recent comparable Enterococcus test available.'):result('unknown',date,null,'No comparable recent BeachWatch Enterococcus test available.')}
+ const date=clean[0].sample_date,days=ratingDate(date,today),latest=clean.filter(x=>x.sample_date===date),classified=latest.map(row=>({row,status:compareSample(row)}));
+ const high=classified.find(x=>x.status==='high'),allWithin=classified.every(x=>x.status==='within'),first=high?.row||classified.find(x=>x.status==='within')?.row||null;
+ if(days>14)return result('stale',date,first,high?'The last reported test was high; it is now outdated.':'The last test is more than 14 days old.');
+ if(high)return result('high',date,high.row,'A reported Enterococcus result on the latest test day was above the single-sample limit.');
+ if(!allWithin)return result('unknown',date,null,'The latest test includes an unquantified, unsupported or inconclusive result.');
+ // No averaging; only an earlier reported exceedance in the same method/unit
+ // series during the 30 calendar days before today, distinct from latest day.
+ const earlier=clean.find(x=>x.sample_date<date&&ratingDate(x.sample_date,today)<=30&&compareSample(x)==='high'&&latest.some(l=>l.method===x.method&&l.unit===x.unit));
+ if(earlier)return result('recent',date,first,'Latest comparable test was within the limit, but a comparable result was high in the past 30 days.',earlier.sample_date);
+ return result('within',date,first,'Reported Enterococcus results on the latest test day were at or below the single-sample limit.');
+}
+// Reported advisory with no end date is an unresolved report, NOT confirmed active.
+// No record ever establishes clearance. Old or failed checks remain visibly unknown.
+export function advisoryReports(station,data,today=new Date()){
+ const area=data?.areas?.[station.county];const checked=area?.checked_at||null;
+ const hours=checked?(today-Date.parse(checked))/3600000:Infinity;
+ const reports=(data?.events??[]).filter(e=>!e.end_date&&e.county===station.county&&((e.station_id&&String(e.station_id)===String(station.id))||e.beach&&norm(e.beach)===norm(station.beach_name)||e.scope==='county')).sort((a,b)=>({'Closure':0,'Posting':1,'Rain':2}[a.type]??3)-({'Closure':0,'Posting':1,'Rain':2}[b.type]??3)||b.start_date.localeCompare(a.start_date));
+ const exact=reports.filter(e=>String(e.station_id)===String(station.id)||e.scope==='county');
+ return {reports,exact,checked,stale:!area?.ok||!Number.isFinite(hours)||hours<0||hours>48};
+}

@@ -12,6 +12,7 @@ from html.parser import HTMLParser
 from http.cookiejar import CookieJar
 import argparse, json, re, time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from urllib.parse import urlencode
 from urllib.request import build_opener, HTTPCookieProcessor, Request
 from .monitoring import clean, norm, number, coordinates, nearby, sample_day, unit
@@ -111,8 +112,8 @@ def fetch(stations,today,query=county_query):
 
 def augment(candidate):
     p=Path(candidate);m=json.loads((p/'manifest.json').read_text());index=json.loads((p/'stations.json').read_text())
-    if m['schema_version']!=3 or len(index)!=m['station_count']:raise ValueError('Expected validated schema 3 candidate')
-    stations={s['id']:s for s in index};g,meta=fetch(stations,date.fromisoformat(m['as_of']))
+    if m['schema_version'] not in (3,4) or len(index)!=m['station_count']:raise ValueError('Expected validated schema 3 or 4 candidate')
+    stations={s['id']:s for s in index};today=datetime.now(ZoneInfo('America/Los_Angeles')).date();g,meta=fetch(stations,today)
     if meta['accepted_rows']<100 or meta['mapped_stations']<20:raise ValueError('Unexpectedly small direct result coverage; refuse replacement')
     # Write only to intermediate candidate; not published until all checks succeed.
     for s in index:
@@ -121,7 +122,7 @@ def augment(candidate):
         d['direct_reported_samples']=[[r[k] for k in COLUMNS] for r in rows]
         s['direct_reported_count']=len(rows);s['direct_latest']=max((r['sample_date'] for r in rows),default=None)
         publish(d,f)
-    m.update(schema_version=4,built_at=datetime.now(timezone.utc).isoformat(),direct=meta,direct_columns=COLUMNS,direct_reported_count=meta['accepted_rows'])
+    m.update(schema_version=4,as_of=today.isoformat(),built_at=datetime.now(timezone.utc).isoformat(),direct=meta,direct_columns=COLUMNS,direct_reported_count=meta['accepted_rows'])
     publish(index,p/'stations.json');publish(m,p/'manifest.json')
     print('Direct latest targets',[(s['id'],s['beach_name'],s['direct_reported_count'],s['direct_latest']) for s in index if s['id'] in ('743','738','754','755','636','307','571','599')])
 
